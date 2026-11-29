@@ -8,9 +8,10 @@
 import { revalidatePath } from 'next/cache'
 import { assertEditor } from './access'
 import { db } from './supabase-server'
-import { previewUrl } from './image-url'
+import { isValidSource, propiaOwner } from './image-url'
+import { isPropiaSource } from './media-shape'
 import { slugifyCity } from './cities'
-import type { CuriosityType, EvidenceVisual, ImageKind, StoryStatus } from './types'
+import type { CuriosityType, EvidenceVisual, ImageKind, ImageOrigen, StoryStatus } from './types'
 
 // ADR-0005: forward-only line. 'published' is terminal.
 const NEXT_STATUS: Record<StoryStatus, StoryStatus | null> = {
@@ -238,10 +239,54 @@ export async function removeConnection(formData: FormData): Promise<void> {
   revalidate(slug)
 }
 
-// Imágenes — enlazadas a Commons, nunca alojadas aquí (ADR-0008: host only
-// public-domain or ours — the corpus is PD, so we link). source_url is the
-// Commons *file page* (migration contract); the Special:FilePath transform
-// renders it. Credit is mandatory: attribution stays cheap and honest (ADR-0016).
+// Imágenes — commons: linked to Commons, never ours to host; propia: our
+// own artifacts, uploaded into the media bucket (ADR-0027 amends ADR-0008's
+// "or ours" clause from a doctrine into an upload path). source_url keeps
+// one shape per origen: the Commons *file page*, or the media/obras/…
+// storage path (the upload route hands it over; the folder must name THIS
+// row — the visibility join keys off it). Credit is mandatory either way:
+// attribution stays cheap and honest (ADR-0028).
+
+// The shape each stored value claims (the regexes live in lib/image-url.ts):
+// commons points at a Commons file page, propia names a media/… storage
+// path. One Spanish error shape for both editors' saves — only the ruta
+// text differs.
+function assertValidSource(value: string, origen: ImageOrigen, ruta: 'obras' | 'ciudades'): void {
+  if (origen !== 'commons' && origen !== 'propia') {
+    throw new Error('Imagen: elige el origen — Commons o propia.')
+  }
+  if (!isValidSource(value, origen)) {
+    throw new Error(
+      origen === 'commons'
+        ? 'La URL debe ser la página de archivo de Commons (https://commons.wikimedia.org/wiki/File:…).'
+        : `Imagen propia: sube el archivo desde el formulario antes de guardar (ruta media/${ruta}/…).`,
+    )
+  }
+}
+
+// ADR-0027, the door of the propia lane: a declaration attested in the
+// form. The upload holds only our own artifacts — a PD scan belongs to
+// Commons, never to our bucket.
+function assertIsOurs(formData: FormData, propia: boolean): void {
+  if (propia && String(formData.get('is_ours') ?? '') !== 'si') {
+    throw new Error(
+      'ADR-0027: declara que la imagen es nuestra (la tomamos o la dibujamos nosotros).',
+    )
+  }
+}
+
+// Best-effort delete of replaced/ removed propia objects: the DB row is the
+// source of truth, so a storage hiccup never blocks the editorial act — a
+// silent orphan is acceptable (an orphan sits unpublished at most; GC cron
+// later, ADR-0027). Commons rows own nothing — only media/ paths get removed.
+async function removePropiaObjects(sourceUrls: Array<string | null | undefined>): Promise<void> {
+  const names = sourceUrls
+    .filter((source): source is string => Boolean(source && isPropiaSource(source)))
+    .map((source) => source.slice('media/'.length))
+  if (names.length === 0) return
+  await db().storage.from('media').remove(names)
+}
+
 export async function saveImage(formData: FormData): Promise<void> {
   await assertEditor()
   const artworkId = text(formData, 'artwork_id')
@@ -249,13 +294,18 @@ export async function saveImage(formData: FormData): Promise<void> {
   const sourceUrl = text(formData, 'source_url')
   const credit = text(formData, 'credit')
   const kind = text(formData, 'kind') as ImageKind
+  const origen = (text(formData, 'origen') as ImageOrigen) || 'commons'
 
-  if (!previewUrl(sourceUrl)) {
-    throw new Error(
-      'La URL debe ser la página de archivo de Commons (https://commons.wikimedia.org/wiki/File:…).',
-    )
+  assertValidSource(sourceUrl, origen, 'obras')
+  // The path's owner segment must name THIS row: the visibility join (RLS
+  // policy, serving proxy) keys off the folder id, so a media path naming
+  // another obra would publish this asset under that row's visibility —
+  // the review's sharpest finding, closed here.
+  if (origen === 'propia' && propiaOwner(sourceUrl) !== artworkId) {
+    throw new Error('Imagen propia: sube el archivo desde el formulario de la obra (ruta media/obras/…).')
   }
-  if (!credit) throw new Error('ADR-0016: la imagen necesita su línea de crédito.')
+  assertIsOurs(formData, origen === 'propia')
+  if (!credit) throw new Error('ADR-0028: la imagen necesita su línea de crédito.')
 
   // ADR-0003: story-only for rights-blocked works — zero images, any kind.
   const { data: artwork } = await db()
@@ -268,23 +318,29 @@ export async function saveImage(formData: FormData): Promise<void> {
   }
 
   // Display is the artwork's face: one per artwork, replace-on-save — the
-  // same delete+insert model the story-loads use. References append (>= 3
-  // unlocks indexing, ADR-0005).
+  // same delete+insert model the story-loads use. The replace returns the
+  // deleted rows (delete().select()) so replaced propia objects leave the
+  // bucket too. References append (>= 3 unlocks indexing, ADR-0005).
+  let replaced: string[] = []
   if (kind === 'display') {
-    const { error: clearError } = await db()
+    const { data: cleared, error: clearError } = await db()
       .from('image_assets')
       .delete()
       .match({ artwork_id: artworkId, kind: 'display' })
+      .select('source_url')
     if (clearError) throw new Error(`Reemplazar imagen: ${clearError.message}`)
+    replaced = (cleared ?? []).map((row) => row.source_url as string)
   }
 
   const { error } = await db().from('image_assets').insert({
     artwork_id: artworkId,
     kind,
     source_url: sourceUrl,
+    origen,
     credit,
   })
   if (error) throw new Error(`Imagen: ${error.message}`)
+  await removePropiaObjects(replaced)
   revalidate(slug)
 }
 
@@ -292,10 +348,16 @@ export async function removeImage(formData: FormData): Promise<void> {
   await assertEditor()
   const id = text(formData, 'id')
   const slug = text(formData, 'slug')
+  const { data: row } = await db()
+    .from('image_assets')
+    .select('source_url')
+    .eq('id', id)
+    .maybeSingle()
   // The reference floor (>= 3 on an indexed artwork) is the database's call —
   // its Spanish error surfaces here if the delete would break ADR-0005.
   const { error } = await db().from('image_assets').delete().eq('id', id)
   if (error) throw new Error(`Quitar imagen: ${error.message}`)
+  await removePropiaObjects([row?.source_url])
   revalidate(slug)
 }
 
@@ -391,17 +453,28 @@ export async function saveCity(formData: FormData): Promise<void> {
   const name = text(formData, 'name')
   const position = parseInt(text(formData, 'position'), 10)
   const imageUrl = text(formData, 'image_url')
+  const origen = (text(formData, 'origen') as ImageOrigen) || 'commons'
   const story = text(formData, 'story')
   if (!name) throw new Error('La ciudad necesita nombre.')
-  // ADR-0008: the picture is a Commons link, never a host of ours — the
-  // same boundary validation saveImage applies to artwork images.
-  if (imageUrl && !previewUrl(imageUrl)) {
-    throw new Error(
-      'La URL debe ser la página de archivo de Commons (https://commons.wikimedia.org/wiki/File:…).',
-    )
+  // ADR-0027 amends the picture's ADR-0008 contract: a Commons link (dominio
+  // público) or a propia upload (media/ciudades/…, attested ours) — the same
+  // boundary validation saveImage applies to artwork images, folder-targeted.
+  if (imageUrl) {
+    assertValidSource(imageUrl, origen, 'ciudades')
+    assertIsOurs(formData, origen === 'propia')
   }
+  // The shape each stored value claims (ADR-0027): '' keeps the monogram default.
+  const imageOrigen: ImageOrigen = imageUrl ? origen : 'commons'
 
   if (slug) {
+    // The path's owner segment must name this city: the visibility join keys
+    // off the folder slug, so a media path naming another city would publish
+    // under that city (same rule as saveImage's owner check).
+    if (imageOrigen === 'propia' && propiaOwner(imageUrl) !== slug) {
+      throw new Error(
+        'Imagen propia: vuelve a subir el archivo para esta ciudad (ruta media/ciudades/…).',
+      )
+    }
     // Update: the slug is fixed at creation (the app links by it); position
     // keeps its value when the field comes back empty; an emptied picture
     // clears the link (null → the app shows the monogram placeholder); an
@@ -412,7 +485,7 @@ export async function saveCity(formData: FormData): Promise<void> {
     // resolves the coupling instead of silently losing the obras.
     const { data: current, error: currentError } = await db()
       .from('cities')
-      .select('name')
+      .select('name, image_url')
       .eq('slug', slug)
       .maybeSingle()
     if (currentError) throw new Error(`Guardar ciudad: ${currentError.message}`)
@@ -434,15 +507,21 @@ export async function saveCity(formData: FormData): Promise<void> {
       name: string
       position?: number
       image_url: string | null
+      origen: ImageOrigen
       story: string | null
     } = {
       name,
       image_url: imageUrl || null,
+      origen: imageOrigen,
       story: story || null,
     }
     if (!Number.isNaN(position)) patch.position = position
     const { error } = await db().from('cities').update(patch).eq('slug', slug)
     if (error) throw new Error(`Guardar ciudad: ${error.message}`)
+    // Cleared or replaced: the previous propia object leaves the bucket.
+    if ((current?.image_url ?? '') !== (imageUrl || null)) {
+      await removePropiaObjects([current?.image_url])
+    }
     revalidateCity(slug)
     return
   }
@@ -463,6 +542,14 @@ export async function saveCity(formData: FormData): Promise<void> {
       `Ya existe una ciudad con el slug «${newSlug}» — edítala en /ciudades/${newSlug}.`,
     )
   }
+  // The upload route only accepts an existing slug, so a fresh create that
+  // carries a media path is a stale or forged form — the door closes here
+  // instead of letting a foreign path attach to the new row.
+  if (imageOrigen === 'propia' && propiaOwner(imageUrl) !== newSlug) {
+    throw new Error(
+      'Imagen propia: guarda la ciudad primero y vuelve a subir el archivo (ruta media/ciudades/…).',
+    )
+  }
 
   const { error } = await db().from('cities').insert({
     slug: newSlug,
@@ -471,6 +558,7 @@ export async function saveCity(formData: FormData): Promise<void> {
     // constraint on cities.position, but consistency is cheap).
     position: Number.isNaN(position) ? await nextSlot('cities') : position,
     image_url: imageUrl || null,
+    origen: imageOrigen,
     story: story || null,
   })
   if (error) throw new Error(`Ciudad: ${error.message}`)
@@ -538,8 +626,14 @@ export async function removeCity(formData: FormData): Promise<void> {
   // Places cascade in the database (city_places.city_id ON DELETE CASCADE);
   // a city is a cheap hand-created row — unlike obras/artists, whose removal
   // has no editorial precedent, this delete is reversible by re-creating.
+  const { data: current } = await db()
+    .from('cities')
+    .select('image_url')
+    .eq('slug', slug)
+    .maybeSingle()
   const { error } = await db().from('cities').delete().eq('slug', slug)
   if (error) throw new Error(`Eliminar ciudad: ${error.message}`)
+  await removePropiaObjects([current?.image_url])
   revalidatePath('/')
   revalidatePath('/ciudades')
 }

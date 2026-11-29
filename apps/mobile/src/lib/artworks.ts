@@ -22,7 +22,7 @@ export interface StoryBundle {
   connections: ConnectionRow[]
 }
 
-// The display asset behind both the Hero image and its credit line (ADR-0016).
+// The display asset behind both the Hero image and its credit line (ADR-0028).
 export function displayAsset(artwork: CatalogRow): NonNullable<CatalogRow['image_assets']>[number] | null {
   return artwork.image_assets?.find((asset) => asset.kind === 'display') ?? null
 }
@@ -35,7 +35,7 @@ export function heroSource(artwork: CatalogRow, width = 1080): string | null {
   return display ? displayUrl(display.source_url, width) : null
 }
 
-// ADR-0016 attribution: cheap and honest — the display asset's credit line.
+// ADR-0028 credit: cheap and honest — the display asset's credit line.
 export function heroCredit(artwork: CatalogRow): string | null {
   return displayAsset(artwork)?.credit ?? null
 }

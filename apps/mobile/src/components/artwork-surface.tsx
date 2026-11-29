@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import type { ReactNode } from 'react'
 
 import { gradientStops } from '@/lib/palette'
+import { imageSource } from '@/lib/image-url'
 
 // The art-first surface model (ADR-0020, GLOSSARY Hero): the palette
 // gradient is always the base layer — loading placeholder, and for
@@ -42,8 +43,11 @@ export function ArtworkSurface({
         end={end}
       />
       {source ? (
+        // imageSource() attaches the apikey header for media/ objects (the
+        // RLS-enforced object API refuses the key as a query param);
+        // Commons renders need no headers and pass through unchanged.
         <Image
-          source={{ uri: source }}
+          source={imageSource(source) ?? undefined}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           recyclingKey={recyclingKey}

@@ -1,0 +1,5 @@
+# Image credit lives at the reading surface
+
+2026-10-20 (decided; recorded 2026-11-29 — the number this decision reserved was taken by the Sello ADR before its text got written). A credit line is mandatory where an image is claimed editorially: the Tablero's image editor demands it for every image asset — a Commons pointer or a propia upload alike — and the reading surface renders it, one tap away (the Historia hero's credit line). Browse surfaces stay clean: the Descubre wall's cards carry no per-card credit lines — the corpus is public domain (ADR-0002), the wall is a wall of paintings (ADR-0020), and attribution at reading depth does the honest work cheaply.
+
+Despite its name, ADR-0016 is a different document: install attribution (episodes → install events), never image credit — the decision now carries its own record. The six image-code references that cited it were repointed to this ADR (mobile `lib/artworks.ts` ×2; dashboard `lib/actions.ts` ×2, including the user-facing error string; `images-editor.tsx` ×2), closing the gap the 2026-10-20 two-axis session put on the queue.

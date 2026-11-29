@@ -12,14 +12,17 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ImageSourceField } from '@/components/editor/image-source-field'
 
 const caption = 'text-xs font-medium uppercase tracking-wide text-muted-foreground'
 
-// ADR-0024 + ADR-0008: a Ciudad is hand-created — name, hand order, and an
-// optional picture linked to Commons (never hosted). The slug is derived at
-// creation and stays fixed (the app links by it), so it is not editable here.
-export function CityForm({ city }: { city: City }) {
-  const preview = previewUrl(city.image_url ?? '')
+// ADR-0024 + ADR-0027: a Ciudad is hand-created — name, hand order, and an
+// optional picture that is either a Commons link (dominio público) or a
+// propia upload (attested ours, served from the private bucket). The slug is
+// derived at creation and stays fixed (the app links by it), so it is not
+// editable here.
+export async function CityForm({ city }: { city: City }) {
+  const preview = await previewUrl(city.image_url ?? '')
 
   return (
     <Card>
@@ -54,11 +57,9 @@ export function CityForm({ city }: { city: City }) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className={caption} htmlFor="city-image-url">
-              Imagen — página de archivo de Commons (opcional)
-            </Label>
+            <Label className={caption}>Imagen (opcional)</Label>
             {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Commons 302s to the thumb; the optimizer must not proxy big scans
+              // eslint-disable-next-line @next/next/no-img-element -- Commons 302s / propia signs server-side; the optimizer must not proxy big files
               <img
                 src={preview}
                 alt={`Imagen de ${city.name}`}
@@ -70,12 +71,12 @@ export function CityForm({ city }: { city: City }) {
                 marcador.
               </p>
             )}
-            <Input
-              id="city-image-url"
-              name="image_url"
-              type="url"
-              defaultValue={city.image_url ?? ''}
-              placeholder="https://commons.wikimedia.org/wiki/File:…"
+            <ImageSourceField
+              target="ciudades"
+              targetId={city.slug}
+              savedSource={city.image_url ?? ''}
+              savedOrigen={city.origen}
+              commonsPlaceholder="https://commons.wikimedia.org/wiki/File:…"
             />
           </div>
           <div className="space-y-1.5">
