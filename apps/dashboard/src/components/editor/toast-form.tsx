@@ -1,10 +1,13 @@
 'use client'
 
 import type { ComponentPropsWithoutRef } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { toast } from 'sonner'
 
 // A server action from src/lib/actions.ts: mutates server-side, revalidates,
-// returns void — throws a Spanish Error when the write fails.
+// returns void — throws a Spanish Error when the write fails, or calls
+// redirect() (next/navigation) to land the editor somewhere (the creation
+// actions do).
 type ServerAction = (formData: FormData) => Promise<void>
 
 const FALLBACK_ERROR = 'No se pudo guardar. Intenta de nuevo.'
@@ -20,6 +23,12 @@ function toastError(error: unknown): void {
 // feedback one level up, instead of crashing into a boundary. Real form
 // fields (NativeSelect, ImageSourceField, hidden inputs) stay untouched:
 // FormData still captures whatever the form holds.
+//
+// redirect() throws a NEXT_REDIRECT error — Next's control flow, not a
+// failure (vendored docs: it must be rethrown from any catch the action sits
+// inside). unstable_rethrow lets it continue so the create actions can land
+// the editor on the fresh row's page; no success toast fires, the editor
+// page IS the feedback.
 export function ToastForm({
   action,
   successMessage = 'Guardado',
@@ -36,6 +45,10 @@ export function ToastForm({
           await action(formData)
           toast.success(successMessage)
         } catch (error) {
+          // redirect() from the action is Next's control flow, not a failure —
+          // rethrow it so the navigation proceeds (the landed editor page is
+          // the success feedback itself).
+          unstable_rethrow(error)
           toastError(error)
         }
       }}

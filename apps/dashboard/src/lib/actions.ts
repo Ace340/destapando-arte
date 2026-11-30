@@ -6,11 +6,13 @@
 // is the public Content-request write (Avísame), the funnel's open door.
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { assertEditor } from './access'
 import { db } from './supabase-server'
 import { isValidSource, propiaOwner } from './image-url'
 import { isPropiaSource } from './media-shape'
 import { slugifyCity } from './cities'
+import { slugify } from './slugify'
 import type { CuriosityType, EvidenceVisual, ImageKind, ImageOrigen, StoryStatus } from './types'
 
 // ADR-0005: forward-only line. 'published' is terminal.
@@ -95,6 +97,59 @@ export async function advance(formData: FormData): Promise<void> {
   const { error: updateError } = await db().from('artworks').update(patch).eq('slug', slug)
   if (updateError) throw new Error(`Avanzar: ${updateError.message}`)
   revalidate(slug)
+}
+
+// Creation: the obra's door for rows the seed never knew. Only the
+// recognition core is hand-stated (título, artista, año) — it lands in
+// 'created' (ADR-0005's forward line: the story unlocks at the editor), and
+// from there it climbs the same verification ladder as any seeded obra
+// (rights at enriched, images, publication). The artist pointer is validated
+// at the boundary like saveStyle's style_id: a stale select reads a Spanish
+// error instead of the FK's English body.
+export async function createArtwork(formData: FormData): Promise<void> {
+  await assertEditor()
+  const title = text(formData, 'title_es')
+  if (!title) throw new Error('La obra necesita título.')
+  const artistId = text(formData, 'artist_id') || null
+  if (artistId) {
+    const { count, error } = await db()
+      .from('artists')
+      .select('id', { count: 'exact', head: true })
+      .eq('id', artistId)
+    if (error) throw new Error(`Crear obra: ${error.message}`)
+    if ((count ?? 0) === 0) {
+      throw new Error(
+        'Crear obra: ese artista no está en la base — recarga la página o elige otro.',
+      )
+    }
+  }
+
+  // Create: the slug derives from the título — a duplicate means the obra
+  // already exists; the editor goes back to its /cuadro page.
+  const newSlug = slugify(title)
+  if (!newSlug) {
+    throw new Error('El título no produce un slug válido — usa letras y números.')
+  }
+  const { data: existing } = await db()
+    .from('artworks')
+    .select('slug')
+    .eq('slug', newSlug)
+    .maybeSingle()
+  if (existing) {
+    throw new Error(
+      `Ya existe una obra con el slug «${newSlug}» — edítala en /cuadro/${newSlug}.`,
+    )
+  }
+
+  const { error } = await db().from('artworks').insert({
+    slug: newSlug,
+    title_es: title,
+    artist_id: artistId,
+    year: text(formData, 'year') || null,
+  })
+  if (error) throw new Error(`Crear obra: ${error.message}`)
+  revalidatePath('/')
+  redirect(`/cuadro/${newSlug}`)
 }
 
 // Next free slot: max + 1. count+1 would collide with the gaps the remove
@@ -425,6 +480,43 @@ export async function saveArtist(formData: FormData): Promise<void> {
   revalidatePath('/')
   revalidatePath(`/taller/${slug}`)
   revalidatePath(`/artista/${slug}`)
+}
+
+// Creation: the name-only insert (taller/[slug] page doc's own rule — the
+// artist page may exist with zero obras). The gancho, bio and Sello are
+// enrichment (ADR-0022/0023), added after in the Taller. The slug derives
+// from the name with the same rule as saveCity's city.
+export async function createArtist(formData: FormData): Promise<void> {
+  await assertEditor()
+  const name = text(formData, 'name')
+  if (!name) throw new Error('El artista necesita nombre.')
+  const born = parseInt(text(formData, 'born_year'), 10)
+  const died = parseInt(text(formData, 'died_year'), 10)
+
+  const newSlug = slugify(name)
+  if (!newSlug) {
+    throw new Error('El nombre no produce un slug válido — usa letras y números.')
+  }
+  const { data: existing } = await db()
+    .from('artists')
+    .select('slug')
+    .eq('slug', newSlug)
+    .maybeSingle()
+  if (existing) {
+    throw new Error(
+      `Ya existe un artista con el slug «${newSlug}» — edítalo en /taller/${newSlug}.`,
+    )
+  }
+
+  const { error } = await db().from('artists').insert({
+    slug: newSlug,
+    name,
+    born_year: Number.isNaN(born) ? null : born,
+    died_year: Number.isNaN(died) ? null : died,
+  })
+  if (error) throw new Error(`Crear artista: ${error.message}`)
+  revalidatePath('/')
+  redirect(`/taller/${newSlug}`)
 }
 
 // ---------------------------------------------------------------------------
