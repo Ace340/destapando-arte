@@ -128,14 +128,17 @@ texto fuente.
 
 ## Enriquecimiento
 
-- **Imagen display**: **NINGUNA** (derechos: obra bajo copyright; ADR-0003 story-only;
-  `rights_status = 'blocked'`). Kahlo murió en 1954 — la obra NO es dominio público. Sin
-  archivo de Commons, sin URL de imagen propuesta o examinada (decisión de Patrick,
-  2026-10-06). La story vive de texto, paleta y diagramas propios.
+- **Imagen display**: **NINGUNA aún** — pero la puerta está abierta: Patrick revirtió su
+  propia decisión del 2026-10-06 el 2026-11-29 (migración
+  `20261129130000_las_dos_fridas_unblock.sql`: `rights_status = 'clear'`, la fila publicada
+  intacta). La imagen display ya puede cargarse — Commons o propia (ADR-0027), crédito
+  obligatorio (ADR-0028) —; sigue sin cargar en el momento de esta nota.
 - **Referencias (≥3 para indexar)**: diferido — `indexed = false`; recogida activa con el
-  trabajo de indexación (ADR-0012: gating).
-- **Derechos**: `blocked` — obra en copyright (autora fallecida en 1954; régimen de derechos
-  vigente en México/España); modelo story-only de ADR-0003, permanente.
+  trabajo de indexación (ADR-0012: gating; la puerta de referencia está abierta también).
+- **Derechos**: `clear` desde el 2026-11-29 — decisión de Patrick que revierte su llamada
+  legal del 2026-10-06 para ESTA obra (la doctrina ADR-0003 sigue en pie para cualquier
+  obra bloqueada futura). Sin archivo verificado-PD de Commons (autora fallecida en 1954;
+  régimen vigente en México) — la imagen, cuando llegue, es decisión editorial suya.
 - **Instancia física**: Museo de Arte Moderno (INBAL), Ciudad de México, México — verificada
   hoy en la página oficial del acervo del museo (compra de *Las dos Fridas* como origen de la
   colección) y en las fichas EN/ES de la obra. `version_note`: «Comprada por el INBA en 1947
