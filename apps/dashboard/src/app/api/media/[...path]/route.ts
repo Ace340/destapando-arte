@@ -1,4 +1,5 @@
 import { db } from '@/lib/supabase-server'
+import { MEDIA_OBJECT_SOURCE } from '@/lib/media-shape'
 
 // ADR-0027: the web-side serving proxy for propia objects. Plain <img> tags
 // cannot send the apikey header the storage object render requires (and
@@ -14,8 +15,10 @@ import { db } from '@/lib/supabase-server'
 // so the response is safely cacheable; a short edge TTL keeps a deleted
 // object's cached copy bounded.
 
-const OBJECT_NAME =
-  /^(obras\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|ciudades\/[a-z0-9-]+)\/[0-9a-f-]+\.(jpe?g|png|webp)$/i
+// The object shape is single-sourced in lib/media-shape.ts (image-url.ts
+// anchors the same source under media/; here it sits bare — the object name
+// is the media path minus the prefix).
+const OBJECT_NAME = new RegExp(`^${MEDIA_OBJECT_SOURCE}$`, 'i')
 
 export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }): Promise<Response> {
   const { path } = await params

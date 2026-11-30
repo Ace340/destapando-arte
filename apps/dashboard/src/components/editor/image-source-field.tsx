@@ -5,13 +5,15 @@ import { useEffect, useState } from 'react'
 import { NativeSelect } from '@/components/native-select'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { isPropiaSource } from '@/lib/media-shape'
+import {
+  MAX_MEDIA_BYTES,
+  MEDIA_ACCEPT,
+  MEDIA_MIME_PATTERN,
+  isPropiaSource,
+} from '@/lib/media-shape'
 import type { ImageOrigen } from '@/lib/types'
 
 const caption = 'text-xs font-medium uppercase tracking-wide text-muted-foreground'
-
-const MAX_BYTES = 5 * 1024 * 1024 // mirrors the bucket + upload route
-const ACCEPT = 'image/jpeg,image/png,image/webp'
 
 // ADR-0027: the one field that carries an image's Origen. `commons` keeps the
 // stage-1 form (a Commons file-page URL, validated by the save action);
@@ -50,11 +52,11 @@ export function ImageSourceField({
 
   async function handleUpload(file: File): Promise<void> {
     setUploadError('')
-    if (!ACCEPT.split(',').includes(file.type)) {
+    if (!MEDIA_MIME_PATTERN.test(file.type)) {
       setUploadError('Subida: solo JPG, PNG o WebP.')
       return
     }
-    if (file.size > MAX_BYTES) {
+    if (file.size > MAX_MEDIA_BYTES) {
       setUploadError('Subida: la imagen supera los 5 MB.')
       return
     }
@@ -124,7 +126,7 @@ export function ImageSourceField({
           <input type="hidden" name="source_url" value={mediaPath} />
           <Input
             type="file"
-            accept={ACCEPT}
+            accept={MEDIA_ACCEPT}
             disabled={uploading}
             onChange={(event) => {
               const file = event.target.files?.[0]

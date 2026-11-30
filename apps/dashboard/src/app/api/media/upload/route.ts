@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { auth } from '@/auth'
 import { isEditorEmail } from '@/lib/access'
+import { MAX_MEDIA_BYTES, MEDIA_EXTENSIONS, MEDIA_MIME_PATTERN } from '@/lib/media-shape'
 import { db, isConfigured } from '@/lib/supabase-server'
 
 // ADR-0027: the propia upload endpoint. Editor files travel from the browser
@@ -13,11 +14,10 @@ import { db, isConfigured } from '@/lib/supabase-server'
 //
 // The response is the storage locator the save form stores as source_url:
 // `media/{target}/{id}/{uuid}.{ext}` (bucket included — object name = path
-// minus the media/ prefix). The bucket's 5 MB / image-MIME limits are
-// mirrored here so the editor sees a Spanish error instead of a storage 400.
-
-const MAX_BYTES = 5 * 1024 * 1024 // mirrors storage.buckets.file_size_limit
-const EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']) // mirrors storage.buckets.allowed_mime_types
+// minus the media/ prefix). The bucket's 5 MB / image-MIME limits are the
+// one contract in lib/media-shape.ts (the buckets row in the migration is
+// the DB-side truth) so the editor sees a Spanish error instead of a
+// storage 400.
 
 function jsonError(status: number, message: string): NextResponse {
   return NextResponse.json({ error: message }, { status })
@@ -35,7 +35,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     )
   }
 
-  const form = await request.formData()
+  // The multipart parse is the one boundary the handler used to leave
+  // unguarded: a malformed/oversized body must read a Spanish 400 inside the
+  // jsonError contract, never crash out of it (the review's hard finding).
+  let form: FormData
+  try {
+    form = await request.formData()
+  } catch {
+    return jsonError(400, 'Subida: la petición llegó incompleta — inténtalo de nuevo.')
+  }
   const file = form.get('file')
   const target = String(form.get('target') ?? '')
   const id = String(form.get('id') ?? '')
@@ -57,10 +65,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     return jsonError(400, 'Subida: no llegó ningún archivo.')
   }
   const ext = (file.name.split('.').pop() ?? '').toLowerCase()
-  if (!EXTENSIONS.has(ext) || !/^(image\/(jpe?g|png|webp))$/i.test(file.type)) {
+  if (!MEDIA_EXTENSIONS.includes(ext) || !MEDIA_MIME_PATTERN.test(file.type)) {
     return jsonError(400, 'Subida: solo JPG, PNG o WebP.')
   }
-  if (file.size > MAX_BYTES) {
+  if (file.size > MAX_MEDIA_BYTES) {
     return jsonError(400, 'Subida: la imagen supera los 5 MB.')
   }
 

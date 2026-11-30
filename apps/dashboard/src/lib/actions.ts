@@ -10,7 +10,7 @@ import { redirect } from 'next/navigation'
 import { assertEditor } from './access'
 import { db } from './supabase-server'
 import { isValidSource, propiaOwner } from './image-url'
-import { isPropiaSource } from './media-shape'
+import { isPropiaSource, MEDIA_PREFIX } from './media-shape'
 import { slugifyCity } from './cities'
 import { slugify } from './slugify'
 import type { CuriosityType, EvidenceVisual, ImageKind, ImageOrigen, StoryStatus } from './types'
@@ -294,10 +294,10 @@ export async function removeConnection(formData: FormData): Promise<void> {
 // row — the visibility join keys off it). Credit is mandatory either way:
 // attribution stays cheap and honest (ADR-0028).
 
-// The shape each stored value claims (the regexes live in lib/image-url.ts):
-// commons points at a Commons file page, propia names a media/… storage
-// path. One Spanish error shape for both editors' saves — only the ruta
-// text differs.
+// The shape each stored value claims (the regex source is single-sourced in
+// lib/media-shape.ts; lib/image-url.ts compiles it): commons points at a
+// Commons file page, propia names a media/… storage path. One Spanish error
+// shape for both editors' saves — only the ruta text differs.
 function assertValidSource(value: string, origen: ImageOrigen, ruta: 'obras' | 'ciudades'): void {
   if (origen !== 'commons' && origen !== 'propia') {
     throw new Error('Imagen: elige el origen — Commons o propia.')
@@ -322,6 +322,18 @@ function assertIsOurs(formData: FormData, propia: boolean): void {
   }
 }
 
+// The owner check is one (the guard-trio dedup): the visibility joins key off
+// a media path's folder segment — a saved path naming another row would
+// publish under that row's shadow (the review's sharpest finding, closed at
+// every save). The gate rides the value's shape, not the origen: a Commons
+// value can never be a media path (assertValidSource refuses it first). Each
+// save keeps its own Spanish wording for the foreign-path error.
+function assertPropiaOwner(value: string, owner: string, foreignError: string): void {
+  if (isPropiaSource(value) && propiaOwner(value) !== owner) {
+    throw new Error(foreignError)
+  }
+}
+
 // Best-effort delete of replaced/ removed propia objects: the DB row is the
 // source of truth, so a storage hiccup never blocks the editorial act — a
 // silent orphan is acceptable (an orphan sits unpublished at most; GC cron
@@ -329,7 +341,7 @@ function assertIsOurs(formData: FormData, propia: boolean): void {
 async function removePropiaObjects(sourceUrls: Array<string | null | undefined>): Promise<void> {
   const names = sourceUrls
     .filter((source): source is string => Boolean(source && isPropiaSource(source)))
-    .map((source) => source.slice('media/'.length))
+    .map((source) => source.slice(MEDIA_PREFIX.length))
   if (names.length === 0) return
   await db().storage.from('media').remove(names)
 }
@@ -344,13 +356,11 @@ export async function saveImage(formData: FormData): Promise<void> {
   const origen = (text(formData, 'origen') as ImageOrigen) || 'commons'
 
   assertValidSource(sourceUrl, origen, 'obras')
-  // The path's owner segment must name THIS row: the visibility join (RLS
-  // policy, serving proxy) keys off the folder id, so a media path naming
-  // another obra would publish this asset under that row's visibility —
-  // the review's sharpest finding, closed here.
-  if (origen === 'propia' && propiaOwner(sourceUrl) !== artworkId) {
-    throw new Error('Imagen propia: sube el archivo desde el formulario de la obra (ruta media/obras/…).')
-  }
+  assertPropiaOwner(
+    sourceUrl,
+    artworkId,
+    'Imagen propia: sube el archivo desde el formulario de la obra (ruta media/obras/…).',
+  )
   assertIsOurs(formData, origen === 'propia')
   if (!credit) throw new Error('ADR-0028: la imagen necesita su línea de crédito.')
 
@@ -531,6 +541,21 @@ function revalidateCity(slug: string): void {
   revalidatePath(`/ciudades/${slug}`)
 }
 
+// The fields both city lanes persist, parsed once in saveCity (position NaN
+// = the field came back empty; imageUrl '' = clear/keep the monogram
+// default; story '' = clear to null — no story section renders).
+interface CityDraft {
+  name: string
+  position: number
+  imageUrl: string
+  imageOrigen: ImageOrigen
+  story: string
+}
+
+// The city save is thin on purpose (the >50-line finding fix): parse and the
+// shared boundary guards happen once here, then the slug decides the lane —
+// update (slug fixed at creation) or create (slug derives from the name). The
+// two small lanes below are a read each, standing for the whole act.
 export async function saveCity(formData: FormData): Promise<void> {
   await assertEditor()
   const slug = text(formData, 'slug')
@@ -547,69 +572,77 @@ export async function saveCity(formData: FormData): Promise<void> {
     assertValidSource(imageUrl, origen, 'ciudades')
     assertIsOurs(formData, origen === 'propia')
   }
-  // The shape each stored value claims (ADR-0027): '' keeps the monogram default.
-  const imageOrigen: ImageOrigen = imageUrl ? origen : 'commons'
+  const draft: CityDraft = {
+    name,
+    position,
+    imageUrl,
+    // The shape each stored value claims (ADR-0027): '' keeps the monogram default.
+    imageOrigen: imageUrl ? origen : 'commons',
+    story,
+  }
+  if (slug) await updateCity(slug, draft)
+  else await createCity(draft)
+}
 
-  if (slug) {
-    // The path's owner segment must name this city: the visibility join keys
-    // off the folder slug, so a media path naming another city would publish
-    // under that city (same rule as saveImage's owner check).
-    if (imageOrigen === 'propia' && propiaOwner(imageUrl) !== slug) {
+async function updateCity(slug: string, draft: CityDraft): Promise<void> {
+  const { name, position, imageUrl, imageOrigen, story } = draft
+  assertPropiaOwner(
+    imageUrl,
+    slug,
+    'Imagen propia: vuelve a subir el archivo para esta ciudad (ruta media/ciudades/…).',
+  )
+  // The slug is fixed at creation (the app links by it); position keeps its
+  // value when the field comes back empty; an emptied picture clears the link
+  // (null → the app shows the monogram placeholder); an emptied story clears
+  // the paragraph (null → no story section renders).
+  // The city↔instance link is by NAME (ADR-0024) — a rename would orphan
+  // the derived «Obras aquí» with no guard. Same rule as saveArtist's
+  // stale Sello pointer: fail the save with the count so the editor
+  // resolves the coupling instead of silently losing the obras.
+  const { data: current, error: currentError } = await db()
+    .from('cities')
+    .select('name, image_url')
+    .eq('slug', slug)
+    .maybeSingle()
+  if (currentError) throw new Error(`Guardar ciudad: ${currentError.message}`)
+  if (current && current.name !== name) {
+    const { count, error: linkError } = await db()
+      .from('physical_instances')
+      .select('id', { count: 'exact', head: true })
+      .eq('city', current.name)
+    if (linkError) throw new Error(`Guardar ciudad: ${linkError.message}`)
+    if ((count ?? 0) > 0) {
       throw new Error(
-        'Imagen propia: vuelve a subir el archivo para esta ciudad (ruta media/ciudades/…).',
+        `Guardar ciudad: «${current.name}» tiene ${count} ${
+          count === 1 ? 'obra enlazada' : 'obras enlazadas'
+        } por nombre — renombrar rompería «Obras aquí». Actualiza las instancias primero o mantén el nombre.`,
       )
     }
-    // Update: the slug is fixed at creation (the app links by it); position
-    // keeps its value when the field comes back empty; an emptied picture
-    // clears the link (null → the app shows the monogram placeholder); an
-    // emptied story clears the paragraph (null → no story section renders).
-    // The city↔instance link is by NAME (ADR-0024) — a rename would orphan
-    // the derived «Obras aquí» with no guard. Same rule as saveArtist's
-    // stale Sello pointer: fail the save with the count so the editor
-    // resolves the coupling instead of silently losing the obras.
-    const { data: current, error: currentError } = await db()
-      .from('cities')
-      .select('name, image_url')
-      .eq('slug', slug)
-      .maybeSingle()
-    if (currentError) throw new Error(`Guardar ciudad: ${currentError.message}`)
-    if (current && current.name !== name) {
-      const { count, error: linkError } = await db()
-        .from('physical_instances')
-        .select('id', { count: 'exact', head: true })
-        .eq('city', current.name)
-      if (linkError) throw new Error(`Guardar ciudad: ${linkError.message}`)
-      if ((count ?? 0) > 0) {
-        throw new Error(
-          `Guardar ciudad: «${current.name}» tiene ${count} ${
-            count === 1 ? 'obra enlazada' : 'obras enlazadas'
-          } por nombre — renombrar rompería «Obras aquí». Actualiza las instancias primero o mantén el nombre.`,
-        )
-      }
-    }
-    const patch: {
-      name: string
-      position?: number
-      image_url: string | null
-      origen: ImageOrigen
-      story: string | null
-    } = {
-      name,
-      image_url: imageUrl || null,
-      origen: imageOrigen,
-      story: story || null,
-    }
-    if (!Number.isNaN(position)) patch.position = position
-    const { error } = await db().from('cities').update(patch).eq('slug', slug)
-    if (error) throw new Error(`Guardar ciudad: ${error.message}`)
-    // Cleared or replaced: the previous propia object leaves the bucket.
-    if ((current?.image_url ?? '') !== (imageUrl || null)) {
-      await removePropiaObjects([current?.image_url])
-    }
-    revalidateCity(slug)
-    return
   }
+  const patch: {
+    name: string
+    position?: number
+    image_url: string | null
+    origen: ImageOrigen
+    story: string | null
+  } = {
+    name,
+    image_url: imageUrl || null,
+    origen: imageOrigen,
+    story: story || null,
+  }
+  if (!Number.isNaN(position)) patch.position = position
+  const { error } = await db().from('cities').update(patch).eq('slug', slug)
+  if (error) throw new Error(`Guardar ciudad: ${error.message}`)
+  // Cleared or replaced: the previous propia object leaves the bucket.
+  if ((current?.image_url ?? '') !== (imageUrl || null)) {
+    await removePropiaObjects([current?.image_url])
+  }
+  revalidateCity(slug)
+}
 
+async function createCity(draft: CityDraft): Promise<void> {
+  const { name, position, imageUrl, imageOrigen, story } = draft
   // Create: the slug derives from the name — a duplicate means the city
   // already exists (creation is the listing gate, ADR-0024).
   const newSlug = slugifyCity(name)
@@ -629,11 +662,11 @@ export async function saveCity(formData: FormData): Promise<void> {
   // The upload route only accepts an existing slug, so a fresh create that
   // carries a media path is a stale or forged form — the door closes here
   // instead of letting a foreign path attach to the new row.
-  if (imageOrigen === 'propia' && propiaOwner(imageUrl) !== newSlug) {
-    throw new Error(
-      'Imagen propia: guarda la ciudad primero y vuelve a subir el archivo (ruta media/ciudades/…).',
-    )
-  }
+  assertPropiaOwner(
+    imageUrl,
+    newSlug,
+    'Imagen propia: guarda la ciudad primero y vuelve a subir el archivo (ruta media/ciudades/…).',
+  )
 
   const { error } = await db().from('cities').insert({
     slug: newSlug,

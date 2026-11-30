@@ -1,6 +1,7 @@
 # HANDOFF: city pictures + brief city story
 
-Status: **QUEUED**
+Status: **DONE** (2026-11-14 — both build items below landed and the editorial
+pictures went in; what remains is item 3's story copy, written in the Tablero).
 Created: 2026-11-13, right after the city `image_url` column landed
 (migration 20261113120000) on branch `cities-feature`.
 

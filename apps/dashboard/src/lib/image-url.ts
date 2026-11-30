@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { ImageOrigen } from './types'
 import { db } from './supabase-server'
-import { MEDIA_PREFIX, isPropiaSource } from './media-shape'
+import { MEDIA_PREFIX, MEDIA_OBJECT_SOURCE, isPropiaSource } from './media-shape'
 
 // ADR-0027: image_assets.source_url and cities.image_url now hold one of two
 // shapes, discriminated by the origen column (and by the value's own shape —
@@ -36,10 +36,10 @@ import { MEDIA_PREFIX, isPropiaSource } from './media-shape'
 
 const COMMONS_FILE_PAGE = /^https?:\/\/commons\.wikimedia\.org\/wiki\/File:(.+)$/i
 
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-// Capture the owner segment: group 2 = the obra uuid, group 3 = the city slug.
-const MEDIA_PATH =
-  new RegExp(`^media/(obras/(${UUID})|ciudades/([a-z0-9-]+))/[0-9a-f-]+\\.(jpe?g|png|webp)$`, 'i')
+// The shape source is single-sourced in lib/media-shape.ts (the same string
+// the serving proxy anchors bare); this copy adds the media/ prefix. Capture
+// the owner segment: group 2 = the obra uuid, group 3 = the city slug.
+const MEDIA_PATH = new RegExp(`^${MEDIA_PREFIX}${MEDIA_OBJECT_SOURCE}$`, 'i')
 
 function commonsDisplayUrl(filePage: string, width: number): string | null {
   const match = COMMONS_FILE_PAGE.exec(filePage)
