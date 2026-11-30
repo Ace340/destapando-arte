@@ -1,5 +1,6 @@
 import { saveArtist } from '@/lib/actions'
 import type { Artist } from '@/lib/types'
+import { ToastForm } from '@/components/editor/toast-form'
 import { NativeSelect } from '@/components/native-select'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,7 +37,7 @@ export function ArtistForm({ artist, selloOptions }: { artist: Artist; selloOpti
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={saveArtist} className="space-y-4">
+        <ToastForm action={saveArtist} className="space-y-4">
           <input type="hidden" name="slug" value={artist.slug} />
 
           <div className="space-y-1.5">
@@ -116,7 +117,7 @@ export function ArtistForm({ artist, selloOptions }: { artist: Artist; selloOpti
           </div>
 
           <Button type="submit">Guardar artista</Button>
-        </form>
+        </ToastForm>
       </CardContent>
     </Card>
   )

@@ -1,6 +1,7 @@
 import { removeImage, saveImage } from '@/lib/actions'
 import { previewUrl } from '@/lib/image-url'
 import { isPropiaSource } from '@/lib/media-shape'
+import { ToastForm } from '@/components/editor/toast-form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -55,13 +56,13 @@ async function AssetRow({ image, slug }: { image: ImageAsset; slug: string }) {
             </a>
           )}
         </div>
-        <form action={removeImage}>
+        <ToastForm action={removeImage} successMessage="Eliminado">
           <input type="hidden" name="id" value={image.id} />
           <input type="hidden" name="slug" value={slug} />
           <Button type="submit" variant="destructive" size="xs">
             quitar
           </Button>
-        </form>
+        </ToastForm>
       </div>
     </li>
   )
@@ -112,7 +113,7 @@ export function ImagesEditor({
               Referencias: {references.length}. El indexing exige ≥ 3 (ADR-0005).
             </p>
 
-            <form
+            <ToastForm
               action={saveImage}
               className="mt-6 space-y-3 border-t border-border pt-6"
             >
@@ -148,7 +149,7 @@ export function ImagesEditor({
                 />
               </div>
               <Button type="submit">Guardar imagen</Button>
-            </form>
+            </ToastForm>
           </>
         )}
       </CardContent>

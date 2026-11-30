@@ -1,5 +1,6 @@
 import { saveBeats } from '@/lib/actions'
 import type { Artwork } from '@/lib/types'
+import { ToastForm } from '@/components/editor/toast-form'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -25,7 +26,7 @@ export function BeatsForm({ artwork }: { artwork: Artwork }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={saveBeats} className="space-y-4">
+        <ToastForm action={saveBeats} className="space-y-4">
           <input type="hidden" name="slug" value={artwork.slug} />
 
           <div className="space-y-1.5">
@@ -80,7 +81,7 @@ export function BeatsForm({ artwork }: { artwork: Artwork }) {
           </div>
 
           <Button type="submit">Guardar beats</Button>
-        </form>
+        </ToastForm>
       </CardContent>
     </Card>
   )

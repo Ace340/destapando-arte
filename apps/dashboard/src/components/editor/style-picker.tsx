@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { saveStyleState } from '@/lib/actions'
+import { useState } from 'react'
+import { saveStyle } from '@/lib/actions'
+import { ToastForm } from '@/components/editor/toast-form'
 import { NativeSelect } from '@/components/native-select'
 import type { Style } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -32,9 +33,8 @@ const GROUPS: Array<{ label: string; slugs: string[] }> = [
 // The select stays native (NativeSelect lives inside a server-action <form> —
 // a JS popup widget would silently drop its value) — native options render
 // name text only, so the chosen style's description renders beneath as help.
-// The save confirmation is the island's one piece of state: saveStyleState
-// (the same write as saveStyle, useActionState's prevState signature) runs
-// the mutation server-side; the line just confirms the write happened.
+// The save confirmation floats: ToastForm runs saveStyle server-side and the
+// sonner toast confirms the write landed (or surfaces its Spanish error).
 export function StylePicker({
   slug,
   styles,
@@ -45,13 +45,12 @@ export function StylePicker({
   defaultStyleId: string
 }) {
   const [selected, setSelected] = useState(defaultStyleId)
-  const [saved, formAction] = useActionState(saveStyleState, false)
   const current = styles.find((style) => style.id === selected)
   const claimed = new Set(GROUPS.flatMap((group) => group.slugs))
   const unknown = styles.filter((style) => !claimed.has(style.slug))
 
   return (
-    <form action={formAction} className="space-y-4">
+    <ToastForm action={saveStyle} className="space-y-4">
       <input type="hidden" name="slug" value={slug} />
 
       <div className="space-y-1.5">
@@ -94,11 +93,6 @@ export function StylePicker({
       </div>
 
       <Button type="submit">Guardar estilo</Button>
-      {saved ? (
-        <p role="status" className="text-xs text-primary">
-          Estilo guardado.
-        </p>
-      ) : null}
-    </form>
+    </ToastForm>
   )
 }

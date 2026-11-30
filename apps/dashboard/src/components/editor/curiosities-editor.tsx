@@ -1,5 +1,6 @@
 import { createCuriosity, removeCuriosity, setCuriosityTitle } from '@/lib/actions'
 import { CuriosityBadge } from '@/components/badges'
+import { ToastForm } from '@/components/editor/toast-form'
 import { NativeSelect } from '@/components/native-select'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,7 +54,7 @@ export function CuriositiesEditor({
                   >
                     fuente: {curiosity.source_note ?? curiosity.source_url}
                   </a>
-                  <form action={setCuriosityTitle} className="mt-3 flex items-center gap-2">
+                  <ToastForm action={setCuriosityTitle} className="mt-3 flex items-center gap-2">
                     <input type="hidden" name="id" value={curiosity.id} />
                     <input type="hidden" name="slug" value={slug} />
                     <Input
@@ -66,21 +67,21 @@ export function CuriositiesEditor({
                     <Button type="submit" variant="outline" size="xs">
                       guardar título
                     </Button>
-                  </form>
+                  </ToastForm>
                 </div>
-                <form action={removeCuriosity}>
+                <ToastForm action={removeCuriosity} successMessage="Eliminado">
                   <input type="hidden" name="id" value={curiosity.id} />
                   <input type="hidden" name="slug" value={slug} />
                   <Button type="submit" variant="destructive" size="xs">
                     quitar
                   </Button>
-                </form>
+                </ToastForm>
               </div>
             </li>
           ))}
         </ul>
 
-        <form
+        <ToastForm
           action={createCuriosity}
           className="mt-6 space-y-3 border-t border-border pt-6"
         >
@@ -125,7 +126,7 @@ export function CuriositiesEditor({
             </div>
           </div>
           <Button type="submit">Añadir curiosidad</Button>
-        </form>
+        </ToastForm>
       </CardContent>
     </Card>
   )

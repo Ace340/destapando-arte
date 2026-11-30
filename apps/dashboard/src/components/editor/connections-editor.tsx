@@ -1,4 +1,5 @@
 import { removeConnection, saveConnection } from '@/lib/actions'
+import { ToastForm } from '@/components/editor/toast-form'
 import { NativeSelect } from '@/components/native-select'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,19 +50,19 @@ export function ConnectionsEditor({
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">{connection.mechanism}</p>
                 </div>
-                <form action={removeConnection}>
+                <ToastForm action={removeConnection} successMessage="Eliminado">
                   <input type="hidden" name="id" value={connection.id} />
                   <input type="hidden" name="slug" value={slug} />
                   <Button type="submit" variant="destructive" size="xs">
                     quitar
                   </Button>
-                </form>
+                </ToastForm>
               </div>
             </li>
           ))}
         </ul>
 
-        <form
+        <ToastForm
           action={saveConnection}
           className="mt-6 space-y-3 border-t border-border pt-6"
         >
@@ -139,7 +140,7 @@ export function ConnectionsEditor({
             <Input id="evidence-url" name="evidence_url" type="url" />
           </div>
           <Button type="submit">Añadir conexión</Button>
-        </form>
+        </ToastForm>
       </CardContent>
     </Card>
   )

@@ -1,6 +1,8 @@
 import { removeCity, saveCity } from '@/lib/actions'
 import { previewUrl } from '@/lib/image-url'
 import type { City } from '@/lib/types'
+import { ToastForm } from '@/components/editor/toast-form'
+import { ImageSourceField } from '@/components/editor/image-source-field'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -12,7 +14,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ImageSourceField } from '@/components/editor/image-source-field'
 
 const caption = 'text-xs font-medium uppercase tracking-wide text-muted-foreground'
 
@@ -34,7 +35,7 @@ export async function CityForm({ city }: { city: City }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <form action={saveCity} className="space-y-4">
+        <ToastForm action={saveCity} className="space-y-4">
           <input type="hidden" name="slug" value={city.slug} />
           <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
             <div className="space-y-1.5">
@@ -96,9 +97,9 @@ export async function CityForm({ city }: { city: City }) {
             </p>
           </div>
           <Button type="submit">Guardar ciudad</Button>
-        </form>
+        </ToastForm>
 
-        <form action={removeCity} className="border-t border-border pt-4">
+        <ToastForm action={removeCity} successMessage="Eliminado" className="border-t border-border pt-4">
           <input type="hidden" name="slug" value={city.slug} />
           <Button type="submit" variant="destructive" size="sm">
             Eliminar ciudad
@@ -106,7 +107,7 @@ export async function CityForm({ city }: { city: City }) {
           <p className="mt-2 text-xs text-muted-foreground">
             Elimina la ciudad y todos sus lugares — irreversible.
           </p>
-        </form>
+        </ToastForm>
       </CardContent>
     </Card>
   )

@@ -1,5 +1,6 @@
 import { advance } from '@/lib/actions'
 import type { StoryStatus } from '@/lib/types'
+import { ToastForm } from '@/components/editor/toast-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -36,12 +37,12 @@ export function StatusStepper({ slug, status }: { slug: string; status: StorySta
         ))}
       </ol>
       {next ? (
-        <form action={advance}>
+        <ToastForm action={advance} successMessage="Estado actualizado">
           <input type="hidden" name="slug" value={slug} />
           <Button type="submit" size="sm">
             {next}
           </Button>
-        </form>
+        </ToastForm>
       ) : (
         <span className="text-xs text-emerald-700 dark:text-emerald-400">
           publicada ✓

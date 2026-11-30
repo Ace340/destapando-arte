@@ -4,6 +4,7 @@ import { saveCity } from '@/lib/actions'
 import { isConfigured } from '@/lib/supabase-server'
 import { SetupNotice } from '@/components/setup-notice'
 import { ButtonLink } from '@/components/button-link'
+import { ToastForm } from '@/components/editor/toast-form'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -86,7 +87,7 @@ export default async function Page() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={saveCity} className="space-y-4">
+          <ToastForm action={saveCity} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
               <div className="space-y-1.5">
                 <Label className={caption} htmlFor="new-city-name">
@@ -107,7 +108,7 @@ export default async function Page() {
               </div>
             </div>
             <Button type="submit">Crear ciudad</Button>
-          </form>
+          </ToastForm>
         </CardContent>
       </Card>
     </main>
