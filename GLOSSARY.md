@@ -13,7 +13,11 @@ A specific version of an Artwork and where it lives. Powers Modo Museo and "see 
 _Avoid_: version, copy
 
 **Image asset**:
-A hosted file bound to an Artwork — display reproduction or recognition reference. Poster-quality sources are first-class, because posters are the primary scan surface.
+A file bound to an Artwork — display reproduction or recognition reference — with an Origen: a commons pointer or a propia upload. Poster-quality sources are first-class, because posters are the primary scan surface.
+
+**Origen**:
+Where an image's bytes come from — an Image asset's or a Ciudad hero's (the same `origen` column, ADR-0027): commons (a public-domain file Wikimedia hosts; we hold the pointer) or propia (our own artifact — a diagram we drew, a photo we took — whose bytes we host).
+_Avoid_: provenance, source, wikicommons
 
 **Catalog**:
 The published, scannable set of Artworks with Stories. Coverage of the Catalog is coverage of the product.

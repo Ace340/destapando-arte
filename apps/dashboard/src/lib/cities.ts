@@ -1,4 +1,5 @@
 import 'server-only'
+import { slugify } from './slugify'
 import { db } from './supabase-server'
 import type { Artwork, City, CityPlace } from './types'
 
@@ -25,15 +26,12 @@ export interface CityBundle {
   obras: CityObraRow[]
 }
 
-// Pure: 'Ciudad de México' -> 'ciudad-de-mexico' — accent-stripped, dashed,
-// lowercase. The slug is derived once at creation and never edited.
+// Pure: 'Ciudad de México' -> 'ciudad-de-mexico'. The slug is derived once at
+// creation and never edited — the shared rule now lives in slugify.ts, shared
+// with the artista/obra creation actions. A named alias keeps saveCity's
+// call-site speaking the GLOSSARY vocabulary.
 export function slugifyCity(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+  return slugify(name)
 }
 
 // Published artworks with their instances' cities (versions collapse,

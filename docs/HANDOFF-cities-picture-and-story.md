@@ -1,6 +1,7 @@
 # HANDOFF: city pictures + brief city story
 
-Status: **QUEUED**
+Status: **DONE** (2026-11-14 — both build items below landed and the editorial
+pictures went in; what remains is item 3's story copy, written in the Tablero).
 Created: 2026-11-13, right after the city `image_url` column landed
 (migration 20261113120000) on branch `cities-feature`.
 
@@ -61,8 +62,11 @@ Created: 2026-11-13, right after the city `image_url` column landed
 
 ## Out of scope (do not drift)
 
-- No upload infrastructure — pictures are Commons links, never hosted
-  (ADR-0008). Do not add Supabase Storage buckets or upload endpoints.
+- ~~No upload infrastructure — pictures are Commons links, never hosted
+  (ADR-0008). Do not add Supabase Storage buckets or upload endpoints.~~
+  **SUPERSEDED 2026-11-29 by ADR-0027**: the Tablero gains the propia lane
+  (origen column, private `media` bucket, upload route) — Commons stays the
+  PD lane; this section's upload ban predates that ADR.
 - No city facts schema (ADR-0024 rejected them) — the story is ONE nullable
   editorial paragraph, not a facts table.
 - Mobile-only surface in v1 (ADR-0024): no /ciudad/{slug} web page.

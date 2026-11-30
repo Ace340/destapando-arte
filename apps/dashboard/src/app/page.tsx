@@ -44,9 +44,14 @@ export default async function Home() {
     <main className="mx-auto w-full max-w-5xl px-6 py-12">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold">Catálogo</h1>
-        <p className="text-sm text-muted-foreground">
-          {published}/{rows.length} publicadas · puertas de Fase 3 (ADR-0012)
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-muted-foreground">
+            {published}/{rows.length} publicadas · puertas de Fase 3 (ADR-0012)
+          </p>
+          <ButtonLink size="sm" href="/nueva-obra">
+            Nueva obra
+          </ButtonLink>
+        </div>
       </header>
 
       <section aria-label="Puertas de Fase 3" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -145,10 +150,15 @@ export default async function Home() {
       <section aria-label="Artistas" className="mt-10">
         <header className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-semibold">Artistas</h2>
-          <p className="text-sm text-muted-foreground">
-            gancho + biografía — la sección pública lista solo artistas con obras publicadas
-            (ADR-0022)
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-muted-foreground">
+              gancho + biografía — la sección pública lista solo artistas con obras publicadas
+              (ADR-0022)
+            </p>
+            <ButtonLink size="sm" href="/nuevo-artista">
+              Nuevo artista
+            </ButtonLink>
+          </div>
         </header>
         <Card className="mt-4 gap-0 py-0">
           <Table className="[&_th]:h-11 [&_th]:px-4 [&_td]:px-4 [&_td]:py-3">
@@ -213,9 +223,14 @@ export default async function Home() {
       <section aria-label="Ciudades" className="mt-10">
         <header className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-semibold">Ciudades</h2>
-          <p className="text-sm text-muted-foreground">
-            la capa de ciudad — creadas a mano, crear es publicar (ADR-0024)
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-muted-foreground">
+              la capa de ciudad — creadas a mano, crear es publicar (ADR-0024)
+            </p>
+            <ButtonLink size="sm" href="/ciudades">
+              Nueva ciudad
+            </ButtonLink>
+          </div>
         </header>
         <Card className="mt-4 gap-0 py-0">
           <Table className="[&_th]:h-11 [&_th]:px-4 [&_td]:px-4 [&_td]:py-3">

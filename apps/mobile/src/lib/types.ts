@@ -46,11 +46,16 @@ export interface Artwork {
 
 export type ImageKind = 'display' | 'reference'
 
+// GLOSSARY: Origen (ADR-0027) — where the bytes come from: a Commons pointer
+// (Wikimedia renders it) or a propia upload living in the media bucket.
+export type ImageOrigen = 'commons' | 'propia'
+
 export interface ImageAsset {
   id: string
   artwork_id: string
   kind: ImageKind
-  source_url: string
+  source_url: string // commons: file page; propia: media/obras/{artwork_id}/{uuid}.{ext} (ADR-0027)
+  origen: ImageOrigen
   credit: string | null
   created_at: string
 }
@@ -108,7 +113,8 @@ export interface City {
   slug: string
   name: string
   position: number
-  image_url: string | null // Commons file page (ADR-0008); null = monogram placeholder
+  image_url: string | null // Commons file page or media/ciudades/{slug}/… propia path (ADR-0027); null = monogram placeholder
+  origen: ImageOrigen // which shape image_url holds (ADR-0027)
   story: string | null // one editorial paragraph (ADR-0024); null = no story section
   created_at: string
 }

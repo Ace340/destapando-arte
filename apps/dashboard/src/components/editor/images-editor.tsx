@@ -1,5 +1,7 @@
 import { removeImage, saveImage } from '@/lib/actions'
 import { previewUrl } from '@/lib/image-url'
+import { isPropiaSource } from '@/lib/media-shape'
+import { ToastForm } from '@/components/editor/toast-form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,18 +15,19 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/native-select'
+import { ImageSourceField } from '@/components/editor/image-source-field'
 import type { ImageAsset } from '@/lib/types'
 
 const caption = 'text-xs font-medium uppercase tracking-wide text-muted-foreground'
 
-function AssetRow({ image, slug }: { image: ImageAsset; slug: string }) {
-  const preview = previewUrl(image.source_url)
+async function AssetRow({ image, slug }: { image: ImageAsset; slug: string }) {
+  const preview = await previewUrl(image.source_url)
   return (
     <li className="rounded-lg border border-border p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {image.kind === 'display' && preview ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Commons 302s to the thumb; the optimizer must not proxy ~30k-px scans
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Commons 302s / propia signs server-side; the optimizer must not proxy ~30k-px scans
             <img
               src={preview}
               alt={image.credit ?? 'imagen de la obra'}
@@ -34,23 +37,32 @@ function AssetRow({ image, slug }: { image: ImageAsset; slug: string }) {
           <Badge variant={image.kind === 'display' ? 'default' : 'secondary'}>
             {image.kind === 'display' ? 'display' : 'referencia'}
           </Badge>
+          <Badge variant="outline" className="ml-1">
+            {image.origen === 'propia' ? 'propia' : 'commons'}
+          </Badge>
           <p className="mt-2 text-sm">{image.credit}</p>
-          <a
-            className="mt-1 inline-block text-xs text-primary underline underline-offset-4"
-            href={image.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            fuente: {image.source_url}
-          </a>
+          {isPropiaSource(image.source_url) ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              fuente propia: {image.source_url} — nuestro bucket (ADR-0027)
+            </p>
+          ) : (
+            <a
+              className="mt-1 inline-block text-xs text-primary underline underline-offset-4"
+              href={image.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              fuente: {image.source_url}
+            </a>
+          )}
         </div>
-        <form action={removeImage}>
+        <ToastForm action={removeImage} successMessage="Eliminado">
           <input type="hidden" name="id" value={image.id} />
           <input type="hidden" name="slug" value={slug} />
           <Button type="submit" variant="destructive" size="xs">
             quitar
           </Button>
-        </form>
+        </ToastForm>
       </div>
     </li>
   )
@@ -73,12 +85,12 @@ export function ImagesEditor({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Imágenes — enlazadas, dominio público (ADR-0002/0008)</CardTitle>
+        <CardTitle className="text-lg">Imágenes — Commons o propias (ADR-0002/0008/0027)</CardTitle>
         <CardDescription>
-          La URL es la página de archivo de Commons (…/wiki/File:…); la vista
-          previa y las apps la renderizan vía Special:FilePath. Alojamos
-          únicamente dominio público o material propio, y el crédito es
-          obligatorio (ADR-0016).
+          Elige el origen: una página de archivo de Commons (dominio público,
+          Special:FilePath la renderiza) o una subida propia (foto o diagrama
+          nuestro, declarada en el formulario; la app la sirve desde el bucket
+          privado). El crédito es obligatorio (ADR-0028).
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -101,25 +113,20 @@ export function ImagesEditor({
               Referencias: {references.length}. El indexing exige ≥ 3 (ADR-0005).
             </p>
 
-            <form
+            <ToastForm
               action={saveImage}
               className="mt-6 space-y-3 border-t border-border pt-6"
             >
               <input type="hidden" name="artwork_id" value={artworkId} />
               <input type="hidden" name="slug" value={slug} />
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-                <div className="space-y-1.5">
-                  <Label className={caption} htmlFor="image-url">
-                    Página de archivo de Commons (obligatoria)
-                  </Label>
-                  <Input
-                    id="image-url"
-                    name="source_url"
-                    type="url"
-                    placeholder="https://commons.wikimedia.org/wiki/File:…"
-                    required
-                  />
-                </div>
+              <ImageSourceField
+                target="obras"
+                targetId={artworkId}
+                savedSource=""
+                savedOrigen="commons"
+                commonsPlaceholder="https://commons.wikimedia.org/wiki/File:…"
+              />
+              <div className="grid gap-3 sm:grid-cols-[auto]">
                 <div className="space-y-1.5">
                   <Label className={caption} htmlFor="image-kind">
                     Tipo
@@ -132,7 +139,7 @@ export function ImagesEditor({
               </div>
               <div className="space-y-1.5">
                 <Label className={caption} htmlFor="image-credit">
-                  Crédito (obligatorio, ADR-0016)
+                  Crédito (obligatorio, ADR-0028)
                 </Label>
                 <Input
                   id="image-credit"
@@ -142,7 +149,7 @@ export function ImagesEditor({
                 />
               </div>
               <Button type="submit">Guardar imagen</Button>
-            </form>
+            </ToastForm>
           </>
         )}
       </CardContent>

@@ -1,5 +1,6 @@
 import { removePlace, savePlace } from '@/lib/actions'
 import type { CityPlace } from '@/lib/types'
+import { ToastForm } from '@/components/editor/toast-form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,7 +29,7 @@ function PlaceRow({
   return (
     <li className="rounded-lg border border-border p-4">
       <div className="flex items-start justify-between gap-3">
-        <form action={savePlace} className="min-w-0 flex-1 space-y-3">
+        <ToastForm action={savePlace} className="min-w-0 flex-1 space-y-3">
           <input type="hidden" name="city_id" value={cityId} />
           <input type="hidden" name="city_slug" value={citySlug} />
           <input type="hidden" name="place_id" value={place.id} />
@@ -83,14 +84,14 @@ function PlaceRow({
           <Button type="submit" size="sm">
             Guardar lugar
           </Button>
-        </form>
-        <form action={removePlace}>
+        </ToastForm>
+        <ToastForm action={removePlace} successMessage="Eliminado">
           <input type="hidden" name="id" value={place.id} />
           <input type="hidden" name="city_slug" value={citySlug} />
           <Button type="submit" variant="destructive" size="xs">
             quitar
           </Button>
-        </form>
+        </ToastForm>
       </div>
     </li>
   )
@@ -135,7 +136,7 @@ export function PlacesEditor({
           </ul>
         )}
 
-        <form
+        <ToastForm
           action={savePlace}
           className="mt-6 space-y-3 border-t border-border pt-6"
         >
@@ -195,7 +196,7 @@ export function PlacesEditor({
             </AlertDescription>
           </Alert>
           <Button type="submit">Añadir lugar</Button>
-        </form>
+        </ToastForm>
       </CardContent>
     </Card>
   )
