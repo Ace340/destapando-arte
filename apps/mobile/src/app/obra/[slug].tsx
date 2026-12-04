@@ -26,6 +26,7 @@ import { PrivacyFooter } from '@/components/privacy-footer'
 import { BodyText, StorySection } from '@/components/story-section'
 import { HEADER_CONTENT_HEIGHT, StoryHeader } from '@/components/story-header'
 import { get, heroCredit, heroSource, type StoryBundle } from '@/lib/artworks'
+import { useAjustes } from '@/lib/ajustes'
 import { useTheme } from '@/lib/theme'
 import { useAsync } from '@/lib/use-async'
 
@@ -50,6 +51,10 @@ export default function Historia() {
   const scheme = useColorScheme()
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
+  // Text scale (ADR-0029): multiplies the reading BODY only — beat
+  // paragraphs, curiosity bodies, essay. Never Hero, title, badges, chips
+  // (connection cards), credits or section headers.
+  const { escalaValor } = useAjustes()
 
   const fetchStory = useCallback(
     () => (typeof slug === 'string' && slug ? get(slug) : null),
@@ -125,20 +130,24 @@ export default function Historia() {
 
           {artwork.summary ? (
             <StorySection title="¿Qué es?">
-              <BodyText>{artwork.summary}</BodyText>
+              <BodyText escala={escalaValor}>{artwork.summary}</BodyText>
             </StorySection>
           ) : null}
 
           {artwork.why_it_matters ? (
             <StorySection title="¿Por qué importa?">
-              <BodyText>{artwork.why_it_matters}</BodyText>
+              <BodyText escala={escalaValor}>{artwork.why_it_matters}</BodyText>
             </StorySection>
           ) : null}
 
           {curiosities.length > 0 ? (
             <StorySection title="Curiosidades que nadie te cuenta">
               {curiosities.slice(0, MAX_CURIOSITIES).map((curiosity) => (
-                <CuriosityCard key={curiosity.id} curiosity={curiosity} />
+                <CuriosityCard
+                  key={curiosity.id}
+                  curiosity={curiosity}
+                  escala={escalaValor}
+                />
               ))}
             </StorySection>
           ) : null}
@@ -153,7 +162,7 @@ export default function Historia() {
 
           {artwork.essay ? (
             <StorySection title="La historia completa">
-              <BodyText>{artwork.essay}</BodyText>
+              <BodyText escala={escalaValor}>{artwork.essay}</BodyText>
             </StorySection>
           ) : null}
 
