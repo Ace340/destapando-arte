@@ -141,6 +141,16 @@ _Avoid_: películas, movies
 A locally saved Artwork bookmark — the user's own shelf, on-device only, no account (same stance as Avísame). The reader-chosen counterpart to a curated Colección.
 _Avoid_: bookmark, like
 
+## Los Ajustes
+
+**Ajustes (section)**:
+The mobile tab where the app's chrome is tuned and the honest disclosures live — tema, tamaño de texto, notificaciones, privacidad — the sixth and last section. Preferences are device-local, no account, the same stance as the Favorito.
+_Avoid_: configuración, settings, opciones (as user-facing names)
+
+**Notificaciones (preferencia)**:
+The per-device, push-token-keyed global opt-in the push sender honors (ADR-0029): one switch, anonymous like the Avísame, default-on. Stored device-local until the push increment ships registration.
+_Avoid_: push settings, subscriptions
+
 ## Las Ciudades
 
 **Ciudad**:

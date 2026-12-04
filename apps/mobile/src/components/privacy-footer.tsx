@@ -2,12 +2,11 @@ import * as WebBrowser from 'expo-web-browser'
 import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { useTheme } from '@/lib/theme'
+import { SITE_URL } from '@/lib/site-url'
 
 // ADR-0017's footer link, mirrored from web /obra. The privacy page lives on
-// the dashboard domain (ADR-0011) — EXPO_PUBLIC_SITE_URL points there. No
+// the dashboard domain (ADR-0011) — SITE_URL (lib/site-url) points there. No
 // env, no footer: we don't guess at a URL we don't control.
-
-const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL
 
 export function PrivacyFooter() {
   const theme = useTheme()

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTheme } from '@/lib/theme'
 
-// Fixed bottom section bar (replaces the floating dock): the app's five
+// Fixed bottom section bar (replaces the floating dock): the app's six
 // sections as full-width edge-to-edge tabs — always visible, no
 // hide-on-scroll. iOS 26+: real liquid glass. Other platforms: themed
 // surface with a top hairline. Icons + labels; active state is color-only.
@@ -29,8 +29,8 @@ interface TabSection {
 }
 
 // Sections (GLOSSARY): Descubre (the catalog wall), the Artistas and
-// Ciudades sections (ADR-0024), the Cine section, and Favoritos (the
-// user's local shelf of Obras).
+// Ciudades sections (ADR-0024), the Cine section, Favoritos (the user's
+// local shelf of Obras), and Ajustes (ADR-0029) — last.
 // Single source of truth: (tabs)/_layout derives its Tabs.Screen
 // registrations from this list.
 export const SECTIONS: TabSection[] = [
@@ -39,6 +39,7 @@ export const SECTIONS: TabSection[] = [
   { name: 'ciudades', label: 'Ciudades', href: '/ciudades', icon: 'business' },
   { name: 'cine', label: 'Cine', href: '/cine', icon: 'film' },
   { name: 'favoritos', label: 'Favoritos', href: '/favoritos', icon: 'heart' },
+  { name: 'ajustes', label: 'Ajustes', href: '/ajustes', icon: 'settings-outline' },
 ]
 
 // Exact pathname match, with a nesting guard so a future sub-route under a

@@ -9,9 +9,9 @@ import type { Curiosity } from '@/lib/types'
 // Collapsed by default: the header (title, or one-line preview when the
 // curiosity is untitled) toggles the body — header → text → fuente when
 // titled, text + fuente otherwise. Parity with the web /obra details/summary
-// rows.
-
-export function CuriosityCard({ curiosity }: { curiosity: Curiosity }) {
+// rows. The text scale (ADR-0029) multiplies the body text only — headers
+// and the collapsed preview are fixed chrome.
+export function CuriosityCard({ curiosity, escala }: { curiosity: Curiosity; escala?: number }) {
   const theme = useTheme()
   const [open, setOpen] = useState(false)
   return (
@@ -47,7 +47,7 @@ export function CuriosityCard({ curiosity }: { curiosity: Curiosity }) {
           {curiosity.title ? (
             <Text style={[styles.bodyTitle, { color: theme.text }]}>{curiosity.title}</Text>
           ) : null}
-          <BodyText>{curiosity.text}</BodyText>
+          <BodyText escala={escala}>{curiosity.text}</BodyText>
           <SourceLink url={curiosity.source_url} label="fuente" />
         </View>
       ) : null}
