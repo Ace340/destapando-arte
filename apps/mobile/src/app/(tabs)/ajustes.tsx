@@ -1,27 +1,22 @@
 import * as Haptics from 'expo-haptics'
-import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 
+import { GlassLayer } from '@/components/glass-layer'
 import { SectionScreen } from '@/components/section-screen'
 import { useAjustes, type TextScale, type TemaMode } from '@/lib/ajustes'
 import { useTheme } from '@/lib/theme'
-import { SITE_URL } from '@/lib/site-url'
+import { privacidadUrl } from '@/lib/site-url'
 
 // Ajustes (ADR-0029): exactly four rows at v1 — Tema, Tamaño de texto,
 // Notificaciones, Privacidad — persisted device-local (lib/ajustes), no
 // account. Plain themed Views, no UI kit (ADR-0020); all copy Spanish
 // (ADR-0009). The freshness pass stays in-house (ADR-0020's first-party
-// model): liquid-glass cards on iOS 26 — expo-glass-effect, the TabBar
-// pattern (themed fallback elsewhere) — plus haptic ticks (expo-haptics)
+// model): liquid-glass cards on iOS 26 — the shared GlassLayer (tab-bar's
+// pattern, themed fallback elsewhere) — plus haptic ticks (expo-haptics)
 // and spring press states (reanimated).
-
-// Short-circuit before the native checks so the functions are never called
-// on platforms where the module is absent (tab-bar's pattern).
-const GLASS_OK =
-  Platform.OS === 'ios' && isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
 
 // Subtle press feedback: the pill dips, a spring carries it back.
 const SPRING = { damping: 20, stiffness: 300 }
@@ -152,11 +147,13 @@ export default function Ajustes() {
   }))
 
   // ADR-0017 / ADR-0029: the served /privacidad page, system browser. The row
-  // hides entirely when EXPO_PUBLIC_SITE_URL is absent (lib/site-url) — never
+  // hides entirely without EXPO_PUBLIC_SITE_URL (lib/site-url) — never
   // guess a URL we don't control.
+  const url = privacidadUrl()
+
   const openPrivacidad = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    if (SITE_URL) void WebBrowser.openBrowserAsync(`${SITE_URL}/privacidad`)
+    if (url) void WebBrowser.openBrowserAsync(url)
   }
 
   return (
@@ -171,16 +168,8 @@ export default function Ajustes() {
         {/* Honest per ADR-0029 — the toggle stores its choice device-local;
             push registration ships with the push increment. FLAG: Patrick's
             pen may reword the sub-line. */}
-        <View
-          style={[
-            styles.card,
-            !GLASS_OK && { backgroundColor: theme.card },
-            { borderColor: theme.border },
-          ]}
-        >
-          {GLASS_OK ? (
-            <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" />
-          ) : null}
+        <View style={[styles.card, { borderColor: theme.border }]}>
+          <GlassLayer fallback="card" />
           <View style={styles.cardRow}>
             <View style={styles.cardText}>
               <Text style={[styles.rowLabel, { color: theme.text }]}>Notificaciones</Text>
@@ -201,7 +190,7 @@ export default function Ajustes() {
           </View>
         </View>
 
-        {SITE_URL ? (
+        {url ? (
           <Pressable
             accessibilityRole="button"
             onPress={openPrivacidad}
@@ -210,17 +199,9 @@ export default function Ajustes() {
             onPressOut={() => setRowDown(false)}
           >
             <Reanimated.View
-              style={[
-                styles.card,
-                styles.rowPadding,
-                rowAnimated,
-                !GLASS_OK && { backgroundColor: theme.card },
-                { borderColor: theme.border },
-              ]}
+              style={[styles.card, styles.rowPadding, rowAnimated, { borderColor: theme.border }]}
             >
-              {GLASS_OK ? (
-                <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" />
-              ) : null}
+              <GlassLayer fallback="card" />
               <Text style={[styles.rowLabel, { color: theme.link }]}>
                 Política de privacidad
               </Text>

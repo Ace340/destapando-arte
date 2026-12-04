@@ -1,22 +1,17 @@
 import { Ionicons } from '@expo/vector-icons'
-import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { router, usePathname, type Href } from 'expo-router'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { GlassLayer } from '@/components/glass-layer'
 import { useTheme } from '@/lib/theme'
 
 // Fixed bottom section bar (replaces the floating dock): the app's six
 // sections as full-width edge-to-edge tabs — always visible, no
-// hide-on-scroll. iOS 26+: real liquid glass. Other platforms: themed
-// surface with a top hairline. Icons + labels; active state is color-only.
+// hide-on-scroll. iOS 26+: real liquid glass (GlassLayer, themed fallback
+// elsewhere). Icons + labels; active state is color-only.
 // Future sections: add the screen file and one SECTIONS entry — the bar and
 // the (tabs) registration both derive from that list.
-
-// Short-circuit before the native checks so the functions are never called
-// on platforms where the module is absent.
-const GLASS_OK =
-  Platform.OS === 'ios' && isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
 
 const BAR_HEIGHT = 56
 
@@ -63,17 +58,7 @@ export function TabBar() {
         { height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom },
       ]}
     >
-      {GLASS_OK ? (
-        <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" />
-      ) : (
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.fallback,
-            { backgroundColor: theme.surface, borderTopColor: theme.border },
-          ]}
-        />
-      )}
+      <GlassLayer fallback="surface" hairline />
       {SECTIONS.map((section) => {
         const active = isActive(pathname, String(section.href))
         const color = active ? theme.text : theme.muted
@@ -99,9 +84,6 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     overflow: 'hidden',
-  },
-  fallback: {
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   item: {
     flex: 1,

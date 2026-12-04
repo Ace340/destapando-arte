@@ -24,7 +24,7 @@ export type TemaMode = 'sistema' | 'claro' | 'oscuro'
 export type TextScale = 'normal' | 'grande' | 'muy-grande'
 
 // Multiplier per step, applied to reading-body font metrics only (ADR-0029).
-export const ESCALA_VALOR: Record<TextScale, number> = {
+const ESCALA_VALOR: Record<TextScale, number> = {
   normal: 1,
   grande: 1.15,
   'muy-grande': 1.3,
@@ -53,6 +53,14 @@ function isTema(stored: string | null): stored is TemaMode {
 
 function isEscala(stored: string | null): stored is TextScale {
   return stored !== null && (ESCALAS as readonly string[]).includes(stored)
+}
+
+// One persistence shape for every pref: best-effort write — a failed disk
+// write never crashes the setter, the in-memory value stays authoritative.
+function persist(key: string, value: string) {
+  void AsyncStorage.setItem(key, value).catch(() => {
+    // Best-effort persistence; the value still applies for this session.
+  })
 }
 
 interface AjustesValue {
@@ -109,30 +117,24 @@ export function AjustesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Setters apply state, persist device-local immediately (best-effort:
-  // in-memory state stays authoritative if disk write fails).
+  // Setters apply state and mark the pref as user-touched; persist() writes
+  // device-local (best-effort — see persist).
   const setTema = useCallback((value: TemaMode) => {
     touched.current.tema = true
     setTemaState(value)
-    void AsyncStorage.setItem(STORAGE_KEYS.tema, value).catch(() => {
-      // Best-effort persistence; the override still applies for this session.
-    })
+    persist(STORAGE_KEYS.tema, value)
   }, [])
 
   const setEscala = useCallback((value: TextScale) => {
     touched.current.escala = true
     setEscalaState(value)
-    void AsyncStorage.setItem(STORAGE_KEYS.texto, value).catch(() => {
-      // Best-effort persistence (see setTema).
-    })
+    persist(STORAGE_KEYS.texto, value)
   }, [])
 
   const setNotif = useCallback((value: boolean) => {
     touched.current.notif = true
     setNotifState(value)
-    void AsyncStorage.setItem(STORAGE_KEYS.notificaciones, value ? 'true' : 'false').catch(() => {
-      // Best-effort persistence (see setTema).
-    })
+    persist(STORAGE_KEYS.notificaciones, value ? 'true' : 'false')
   }, [])
 
   const value = useMemo<AjustesValue>(
