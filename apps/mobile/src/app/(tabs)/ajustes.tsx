@@ -165,16 +165,17 @@ export default function Ajustes() {
         <GroupLabel>Tamaño de texto</GroupLabel>
         <OptionTrio options={ESCALA_OPTIONS} value={escala} onChange={setEscala} />
 
-        {/* Honest per ADR-0029 — the toggle stores its choice device-local;
-            push registration ships with the push increment. FLAG: Patrick's
-            pen may reword the sub-line. */}
+        {/* ADR-0029 + ADR-0030: registration and the sender exist now, so the
+            sub-line names the two streams the sender honors — the editorial
+            obra del día and the Avísame digest. FLAG: Patrick's pen may
+            reword. */}
         <View style={[styles.card, { borderColor: theme.border }]}>
           <GlassLayer fallback="card" />
           <View style={styles.cardRow}>
             <View style={styles.cardText}>
               <Text style={[styles.rowLabel, { color: theme.text }]}>Notificaciones</Text>
               <Text style={[styles.rowHint, { color: theme.faint }]}>
-                Se usarán cuando las notificaciones lleguen a la app.
+                Recibirás la obra del día y avisos cuando lo que pediste se publique.
               </Text>
             </View>
             <Switch

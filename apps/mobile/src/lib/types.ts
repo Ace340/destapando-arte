@@ -136,6 +136,7 @@ export interface PushRegistration {
   notificaciones: boolean
   last_editorial_sent_at: string | null
   last_digest_sent_at: string | null
+  last_ticket_id: string | null
   created_at: string
   updated_at: string
 }

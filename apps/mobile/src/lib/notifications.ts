@@ -18,8 +18,8 @@ import { SITE_URL } from '@/lib/site-url'
 // device-local Notificaciones (preferencia) into the server row
 // (dashboard /api/notificaciones, an anonymous upsert). Best-effort in every
 // direction: no dashboard URL, Expo Go, a denied prompt, or a failed POST
-// never crash the app; each skip is an honest no-op (the Ajustes sub-line
-// stays truthful until the sender exists).
+// never crash the app; each skip is an honest no-op (the sender honors the
+// row it writes — the Ajustes sub-line names its two streams).
 //
 // SDK 58 verified facts encoded here (versioned docs, Nov 2026):
 // - Push THROWS in Expo Go on Android (SDK 53+) — gated by
