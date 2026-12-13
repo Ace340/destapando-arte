@@ -11,6 +11,8 @@ import {
 } from 'react'
 import { Appearance } from 'react-native'
 
+import { syncRegistration } from '@/lib/notifications'
+
 // ADR-0029: Ajustes are device-local chrome (AsyncStorage, the Favorito
 // stance — no account), persisted immediately on every set. Tema maps onto
 // Appearance.setColorScheme — session-only in RN 0.88 (SDK 58), so the
@@ -19,6 +21,9 @@ import { Appearance } from 'react-native'
 // override flows app-wide through useColorScheme(), so lib/theme stays
 // untouched. The text scale applies to the obra reading surface only —
 // callers pass `escalaValor` down; fixed chrome never receives it.
+// ADR-0030: the Notificaciones (preferencia) choice is ALSO synced to the
+// server row (push_registrations) — the one preference with a server-side
+// authority — once hydration resolves and on every toggle change.
 
 export type TemaMode = 'sistema' | 'claro' | 'oscuro'
 export type TextScale = 'normal' | 'grande' | 'muy-grande'
@@ -82,6 +87,11 @@ export function AjustesProvider({ children }: { children: ReactNode }) {
   const [escala, setEscalaState] = useState<TextScale>('normal')
   const [notif, setNotifState] = useState(true)
 
+  // Gate for the ADR-0030 sync: the registration effect must never act on the
+  // pre-hydration default — a stored 'false' must not race a server row or
+  // trigger an OS permission prompt against the user's off choice.
+  const [hydrated, setHydrated] = useState(false)
+
   // Marks preferences the user changed before hydration resolved, so a
   // late-arriving stored read can never overwrite the newer choice.
   const touched = useRef({ tema: false, escala: false, notif: false })
@@ -108,8 +118,11 @@ export function AjustesProvider({ children }: { children: ReactNode }) {
         if (!touched.current.tema && isTema(storedTema)) setTemaState(storedTema)
         if (!touched.current.escala && isEscala(storedEscala)) setEscalaState(storedEscala)
         if (!touched.current.notif && storedNotif !== null) setNotifState(storedNotif === 'true')
+        if (active) setHydrated(true)
       } catch {
-        // Absent/corrupt storage keeps the defaults — never a crash path.
+        // Absent/corrupt storage keeps the defaults — never a crash path;
+        // hydration still completes so the ADR-0030 sync runs on defaults.
+        if (active) setHydrated(true)
       }
     })()
     return () => {
@@ -136,6 +149,15 @@ export function AjustesProvider({ children }: { children: ReactNode }) {
     setNotifState(value)
     persist(STORAGE_KEYS.notificaciones, value ? 'true' : 'false')
   }, [])
+
+  // ADR-0030: the one registration call site — after hydration (device-local
+  // truth known) and on every toggle change. Best-effort end to end: Expo Go,
+  // a missing dashboard URL, a denied prompt, or a failed POST all skip
+  // honestly inside syncRegistration, never crashing the app.
+  useEffect(() => {
+    if (!hydrated) return
+    void syncRegistration(notif)
+  }, [hydrated, notif])
 
   const value = useMemo<AjustesValue>(
     () => ({

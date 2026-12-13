@@ -127,3 +127,15 @@ export interface CityPlace {
   position: number
   created_at: string
 }
+
+// Notificaciones (preferencia) server row — GLOSSARY / ADR-0029; the sender's
+// ADR-0018 slot bookkeeping rides here (ADR-0030). Anonymous, no accounts.
+export interface PushRegistration {
+  push_token: string
+  notificaciones: boolean
+  last_editorial_sent_at: string | null
+  last_digest_sent_at: string | null
+  last_ticket_id: string | null
+  created_at: string
+  updated_at: string
+}
